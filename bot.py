@@ -1,9 +1,26 @@
 import telebot
 from telebot import types
 import sqlite3
+import os
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 
 TOKEN = "9018615346:AAHe5kXiFjQxxclkgv-XEcLq1vXfDH_5d1Y"
 bot = telebot.TeleBot(TOKEN)
+
+# Render uchun kichik veb-server (port ochiq turishi uchun)
+class SimpleHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot 24/7 ishlayapti!")
+
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), SimpleHandler)
+    server.serve_forever()
+
+threading.Thread(target=run_web, daemon=True).start()
 
 # Bazani tayyorlash
 with sqlite3.connect("baza.db") as conn:
@@ -68,5 +85,5 @@ def ochir_bajarish(message):
         conn.execute("DELETE FROM vazifalar WHERE id = ?", (message.text,))
     bot.send_message(message.chat.id, f"🗑️ ID {message.text} vazifa o'chirildi!", reply_markup=asosiy_menyu())
 
-print("🤖 Tugmali bot ishga tushdi!")
+print("🤖 Tugmali bot Render serverida ishga tushdi!")
 bot.infinity_polling()
